@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FuzzyCare – Campus Facility Maintenance DSS</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-light: #2563a8;
+    --accent: #0ea5e9;
+    --teal: #0d9488;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --text-light: #94a3b8;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --sidebar-w: 240px;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; display: flex; min-height: 100vh; }
+
+  
+  #sidebar {
+    width: var(--sidebar-w); background: var(--primary); color: #fff;
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh;
+    overflow-y: auto; z-index: 100; transition: transform .3s;
+  }
+  .sidebar-logo { padding: 20px 18px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .sidebar-logo .logo-title { font-size: 16px; font-weight: 700; letter-spacing: .3px; }
+  .sidebar-logo .logo-sub { font-size: 11px; color: rgba(255,255,255,.55); margin-top: 2px; }
+  .sidebar-nav { flex: 1; padding: 10px 0; }
+  .nav-section { padding: 8px 18px 4px; font-size: 10px; font-weight: 600; letter-spacing: .8px; color: rgba(255,255,255,.4); text-transform: uppercase; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 18px;
+    cursor: pointer; border-radius: 0; transition: background .15s; color: rgba(255,255,255,.75);
+    font-size: 13.5px; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav-item.active { background: rgba(255,255,255,.12); color: #fff; border-left-color: var(--accent); }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .sidebar-footer { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: 11px; color: rgba(255,255,255,.4); }
+
+  
+  #main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .topbar-title { font-size: 15px; font-weight: 600; }
+  .topbar-badge { background: var(--primary); color: #fff; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 500; }
+  .content { padding: 28px; flex: 1; }
+
+  
+  .page { display: none; }
+  .page.active { display: block; }
+
+  
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px; }
+  .card-title-lg { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
+
+  
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+  .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: var(--primary); }
+  .stat-sub { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .stat-icon { float: right; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+
+  
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .mb-20 { margin-bottom: 20px; }
+  .mb-16 { margin-bottom: 16px; }
+
+  
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .form-label span { color: var(--text-muted); font-weight: 400; }
+  .form-input, .form-select {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 7px;
+    font-size: 14px; color: var(--text); background: var(--surface); outline: none; transition: border .15s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--accent); }
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .form-slider { flex: 1; -webkit-appearance: none; height: 5px; border-radius: 3px; background: #e2e8f0; outline: none; }
+  .form-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--primary-light); cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .slider-val { font-size: 15px; font-weight: 700; color: var(--primary); min-width: 36px; text-align: right; }
+  .btn { padding: 9px 20px; border-radius: 7px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: background .15s, transform .1s; display: inline-flex; align-items: center; gap: 7px; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--bg); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-high { background: #fee2e2; color: #991b1b; }
+  .badge-medium { background: #fef3c7; color: #92400e; }
+  .badge-low { background: #dcfce7; color: #166534; }
+  .badge-active { background: #dbeafe; color: #1d4ed8; }
+
+  
+  .table-wrapper { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg); padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: #f8fafc; }
+  tr.rule-active td { background: #eff6ff; }
+  tr.rule-active td:first-child { border-left: 3px solid var(--accent); }
+
+  
+  .result-score { font-size: 48px; font-weight: 800; color: var(--primary); text-align: center; }
+  .result-label { text-align: center; margin-top: 4px; font-size: 16px; font-weight: 600; }
+  .result-rec { background: var(--bg); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 0 7px 7px 0; margin-top: 16px; font-size: 13px; }
+  .process-step { background: var(--bg); border-radius: 8px; padding: 16px 18px; margin-bottom: 14px; }
+  .process-step-title { font-weight: 600; font-size: 13px; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .step-num { background: var(--primary); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .mono { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; background: #f1f5f9; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; }
+  .kv-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { color: var(--text-muted); }
+  .kv-val { font-weight: 600; color: var(--text); }
+
+  
+  .chart-container { position: relative; width: 100%; }
+  .chart-sm { height: 180px; }
+  .chart-md { height: 220px; }
+  .chart-lg { height: 260px; }
+
+  
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab-btn { padding: 8px 16px; border: none; background: none; font-size: 13px; font-weight: 500; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+  .empty-state svg { opacity: .3; margin-bottom: 12px; }
+
+  
+  #notification { position: fixed; top: 20px; right: 20px; z-index: 9999; display: none; }
+  .notif-box { background: var(--primary); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+
+  .hidden { display: none !important; }
+
+  
+  @media (max-width: 900px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+    #main { margin-left: 0; }
+    .hamburger { display: flex !important; }
+  }
+  .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 4px; padding: 4px; }
+  .hamburger span { width: 20px; height: 2px; background: var(--text); border-radius: 2px; }
+
+  
+  .mf-highlight { font-weight: 700; color: var(--primary-light); }
+
+  
+  .centroid-line { border-top: 2px dashed var(--danger); }
+
+  
+  .history-actions { display: flex; gap: 10px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-title">🏛 FuzzyCare</div>
+    <div class="logo-sub">Sistem Pendukung Keputusan</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Menu Utama</div>
+    <div class="nav-item active" data-page="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" data-page="calculator">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="11" y2="14"/></svg>
+      Kalkulator Fuzzy
+    </div>
+    <div class="nav-section">Visualisasi</div>
+    <div class="nav-item" data-page="membership">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+      Membership Function
+    </div>
+    <div class="nav-item" data-page="guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg>
+      Panduan Pengukuran
+    </div>
+    <div class="nav-item" data-page="rules">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11H3"/><path d="M15 11h6"/><path d="M9 7H3"/><path d="M15 7h6"/><path d="M12 7v14"/><circle cx="12" cy="5" r="2"/></svg>
+      Evaluasi Aturan
+    </div>
+    <div class="nav-item" data-page="process">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Proses Perhitungan
+    </div>
+    <div class="nav-item" data-page="results">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Hasil Analisis
+    </div>
+    <div class="nav-section">Data</div>
+    <div class="nav-item" data-page="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      History
+    </div>
+  </div>
+  <div class="sidebar-footer">FuzzyCare v1.0 • Mamdani FIS</div>
+</nav>
+
+
+<div id="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+    </div>
+    <span class="topbar-badge" id="topbar-badge">Metode Mamdani</span>
+  </div>
+
+  <div class="content">
+
+    
+    <div id="page-dashboard" class="page active">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="stat-label">Total Fasilitas</div>
+              <div class="stat-value" id="stat-total">0</div>
+              <div class="stat-sub">dievaluasi</div>
+            </div>
+            <div class="stat-icon" style="background:#eff6ff;color:#2563a8;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="stat-label">Prioritas Tinggi</div>
+              <div class="stat-value" id="stat-high" style="color:#dc2626;">0</div>
+              <div class="stat-sub">fasilitas</div>
+            </div>
+            <div class="stat-icon" style="background:#fee2e2;color:#dc2626;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="stat-label">Prioritas Sedang</div>
+              <div class="stat-value" id="stat-med" style="color:#d97706;">0</div>
+              <div class="stat-sub">fasilitas</div>
+            </div>
+            <div class="stat-icon" style="background:#fef3c7;color:#d97706;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="stat-label">Prioritas Rendah</div>
+              <div class="stat-value" id="stat-low" style="color:#16a34a;">0</div>
+              <div class="stat-sub">fasilitas</div>
+            </div>
+            <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-title">Distribusi Prioritas Pemeliharaan</div>
+          <div class="chart-container chart-md"><canvas id="chart-dist"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Skor Prioritas per Fasilitas</div>
+          <div class="chart-container chart-md"><canvas id="chart-bar"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">History Perhitungan Terbaru</div>
+        <div class="table-wrapper">
+          <table id="dash-recent-table">
+            <thead><tr><th>Nama Fasilitas</th><th>Jenis</th><th>Keparahan</th><th>Frekuensi</th><th>Skor</th><th>Prioritas</th><th>Tanggal</th></tr></thead>
+            <tbody id="dash-recent-body"><tr><td colspan="7"><div class="empty-state">Belum ada data perhitungan</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    
+    <div id="page-calculator" class="page">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title-lg">Input Data Fasilitas</div>
+          <div class="form-group">
+            <label class="form-label">Nama Fasilitas</label>
+            <input type="text" id="inp-name" class="form-input" placeholder="Contoh: Ruang Kuliah A101">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jenis Fasilitas</label>
+            <select id="inp-type" class="form-select">
+              <option value="Ruang Kuliah">Ruang Kuliah</option>
+              <option value="Laboratorium">Laboratorium</option>
+              <option value="Perpustakaan">Perpustakaan</option>
+              <option value="Toilet">Toilet</option>
+              <option value="Kantor">Kantor</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tingkat Keparahan Kerusakan <span>(0–100)</span></label>
+            <div class="slider-row">
+              <input type="range" id="inp-damage" class="form-slider" min="0" max="100" value="50">
+              <span class="slider-val" id="val-damage">50</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--text-muted);" id="damage-label">Kategori: —</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Frekuensi Penggunaan <span>(0–100)</span></label>
+            <div class="slider-row">
+              <input type="range" id="inp-usage" class="form-slider" min="0" max="100" value="50">
+              <span class="slider-val" id="val-usage">50</span>
+            </div>
+            <div style="margin-top:6px;font-size:12px;color:var(--text-muted);" id="usage-label">Kategori: —</div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px;">
+            <button class="btn btn-primary" id="btn-calculate">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Hitung Prioritas
+            </button>
+            <button class="btn btn-outline" id="btn-reset">Reset</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="navigate('guide')">Panduan Pengukuran</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title-lg">Pratinjau Hasil</div>
+          <div id="calc-preview" style="text-align:center;padding:20px 0;">
+            <div style="color:var(--text-light);font-size:13px;">Masukkan data dan klik Hitung Prioritas</div>
+            <div style="margin-top:16px;">
+              <div class="result-score" id="preview-score" style="font-size:56px;">—</div>
+              <div class="result-label" id="preview-label">—</div>
+            </div>
+          </div>
+          <div id="preview-mf" style="margin-top:16px;"></div>
+          <div style="margin-top:12px;" id="preview-buttons" class="hidden">
+            <button class="btn btn-outline btn-sm" onclick="navigate('results')">Lihat Detail Hasil</button>
+            <button class="btn btn-outline btn-sm" onclick="navigate('process')" style="margin-left:8px;">Lihat Proses</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    
+    <div id="page-membership" class="page">
+      <div class="grid-3 mb-20">
+        <div class="card">
+          <div class="card-title">Tingkat Keparahan Kerusakan</div>
+          <div class="chart-container chart-md"><canvas id="mf-damage-chart"></canvas></div>
+          <div id="mf-damage-degrees" style="margin-top:12px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Frekuensi Penggunaan</div>
+          <div class="chart-container chart-md"><canvas id="mf-usage-chart"></canvas></div>
+          <div id="mf-usage-degrees" style="margin-top:12px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Prioritas Pemeliharaan (Output)</div>
+          <div class="chart-container chart-md"><canvas id="mf-output-chart"></canvas></div>
+          <div id="mf-output-degrees" style="margin-top:12px;"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title-lg">Parameter Membership Function</div>
+        <div class="grid-3">
+          <div>
+            <div style="font-weight:600;margin-bottom:10px;font-size:13px;">Tingkat Keparahan Kerusakan</div>
+            <div class="mono">Ringan   : trapesium(0, 0, 20, 40)
+Sedang   : segitiga(20, 50, 80)
+Berat    : trapesium(60, 80, 100, 100)</div>
+          </div>
+          <div>
+            <div style="font-weight:600;margin-bottom:10px;font-size:13px;">Frekuensi Penggunaan</div>
+            <div class="mono">Jarang   : trapesium(0, 0, 20, 40)
+Sedang   : segitiga(20, 50, 80)
+Sering   : trapesium(60, 80, 100, 100)</div>
+          </div>
+          <div>
+            <div style="font-weight:600;margin-bottom:10px;font-size:13px;">Prioritas Pemeliharaan</div>
+            <div class="mono">Rendah   : trapesium(0, 0, 20, 40)
+Sedang   : segitiga(20, 50, 80)
+Tinggi   : trapesium(60, 80, 100, 100)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="page-guide" class="page">
+      <div class="card mb-20">
+        <div class="card-title-lg">Panduan Pengukuran Skor 0–100</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+          Gunakan rubrik berikut untuk mengubah hasil pengamatan menjadi skor keparahan dan frekuensi.
+          Rentang kategori ini merupakan panduan pengukuran; skor yang dipilih selanjutnya diproses oleh Membership Function fuzzy.
+        </p>
+        <div class="card-title">Rubrik Penilaian Keparahan Kerusakan</div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Rentang Skor</th><th>Kategori</th><th>Kondisi Fisik</th><th>Contoh Konkret</th></tr></thead>
+            <tbody>
+              <tr><td>0–10</td><td>Ringan Sekali</td><td>Hampir sempurna, hanya ada tanda keausan normal.</td><td>Cat dinding sedikit kusam, lantai sedikit baret halus.</td></tr>
+              <tr><td>11–20</td><td>Ringan</td><td>Kerusakan kosmetik kecil, tidak mengganggu fungsi.</td><td>Cat mengelupas kecil, retakan rambut di dinding.</td></tr>
+              <tr><td>21–40</td><td>Ringan–Sedang</td><td>Kerusakan kosmetik jelas, fungsi masih normal.</td><td>Plester terkelupas, ubin retak tapi tidak terangkat, engsel pintu longgar.</td></tr>
+              <tr><td>41–60</td><td>Sedang</td><td>Kerusakan fungsional ringan, mulai mengganggu kenyamanan.</td><td>Plafon bocor saat hujan, AC kurang dingin, kunci macet, 2–3 lampu mati.</td></tr>
+              <tr><td>61–80</td><td>Berat</td><td>Kerusakan struktural atau sistem utilitas; fungsi utama terganggu.</td><td>Dinding retak lebar, listrik sebagian rusak, kebocoran atap parah, tangga goyah.</td></tr>
+              <tr><td>81–90</td><td>Berat Sekali</td><td>Kerusakan struktural serius, berbahaya bagi pengguna.</td><td>Kolom atau balok retak struktural, atap ambruk sebagian, lantai amblas.</td></tr>
+              <tr><td>91–100</td><td>Kritis</td><td>Tidak layak digunakan, berpotensi membahayakan jiwa.</td><td>Atap ambruk, dinding miring atau akan roboh, banjir tidak terkendali.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px;padding:12px 14px;background:var(--bg);border-left:4px solid var(--accent);border-radius:0 7px 7px 0;font-size:13px;">
+          <strong>Tips:</strong> Jika ragu antara dua rentang, pilih nilai yang lebih tinggi (konservatif = lebih aman).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-lg">Panduan Penilaian Frekuensi Penggunaan</div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Rentang Skor</th><th>Kategori</th><th>Kriteria dan Contoh Fasilitas</th></tr></thead>
+            <tbody>
+              <tr><td>0–20</td><td>Jarang</td><td>Digunakan kurang dari 2 hari per minggu atau kurang dari 5 orang per hari. Contoh: gudang, ruang arsip, ruang rapat khusus.</td></tr>
+              <tr><td>21–40</td><td>Jarang–Sedang</td><td>Digunakan 2–3 hari per minggu atau 5–20 orang per hari. Contoh: lab komputer mata kuliah pilihan, ruang sidang.</td></tr>
+              <tr><td>41–60</td><td>Sedang</td><td>Digunakan 3–4 hari per minggu atau 20–50 orang per hari. Contoh: ruang kuliah mata kuliah wajib semester 3–4.</td></tr>
+              <tr><td>61–80</td><td>Sedang–Sering</td><td>Digunakan setiap hari kerja atau 50–100 orang per hari. Contoh: ruang kuliah besar, perpustakaan.</td></tr>
+              <tr><td>81–100</td><td>Sering</td><td>Digunakan setiap hari termasuk akhir pekan, atau lebih dari 100 orang per hari. Contoh: toilet utama, aula, lobi utama.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px;padding:12px 14px;background:var(--bg);border-left:4px solid var(--accent);border-radius:0 7px 7px 0;font-size:13px;">
+          <strong>Tips:</strong> Jika tersedia, gunakan data absensi atau jadwal kuliah. Jika tidak, estimasikan dari pengamatan langsung selama 1 minggu.
+        </div>
+      </div>
+    </div>
+
+    
+    <div id="page-rules" class="page">
+      <div class="card mb-20">
+        <div class="card-title-lg">Evaluasi 9 Aturan Fuzzy Mamdani</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Input aktif: Keparahan = <strong id="rule-inp-d">—</strong>, Frekuensi = <strong id="rule-inp-u">—</strong></div>
+        <div class="table-wrapper">
+          <table id="rules-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>IF Keparahan</th>
+                <th>AND Frekuensi</th>
+                <th>μ(Keparahan)</th>
+                <th>μ(Frekuensi)</th>
+                <th>Firing Strength (MIN)</th>
+                <th>THEN Prioritas</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="rules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Deskripsi Aturan Lengkap</div>
+        <div id="rules-desc"></div>
+      </div>
+    </div>
+
+    
+    <div id="page-process" class="page">
+      <div id="process-empty" class="card">
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div style="margin-top:8px;font-weight:500;">Belum ada perhitungan</div>
+          <div style="font-size:12px;margin-top:4px;">Lakukan perhitungan pada halaman Kalkulator Fuzzy terlebih dahulu.</div>
+          <button class="btn btn-outline btn-sm" style="margin-top:12px;" onclick="navigate('history')">Lihat analisis sebelumnya</button>
+        </div>
+      </div>
+      <div id="process-content" style="display:none;"></div>
+    </div>
+
+    
+    <div id="page-results" class="page">
+      <div id="results-empty" class="card">
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <div style="margin-top:8px;font-weight:500;">Belum ada hasil</div>
+          <div style="font-size:12px;margin-top:4px;">Lakukan perhitungan pada halaman Kalkulator Fuzzy terlebih dahulu.</div>
+          <button class="btn btn-outline btn-sm" style="margin-top:12px;" onclick="navigate('history')">Lihat analisis sebelumnya</button>
+        </div>
+      </div>
+      <div id="results-content" style="display:none;"></div>
+    </div>
+
+    
+    <div id="page-history" class="page">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div class="card-title-lg" style="margin:0;">History Perhitungan</div>
+          <button class="btn btn-danger btn-sm" id="btn-clear-history">Hapus Semua</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Nama Fasilitas</th><th>Jenis</th><th>Keparahan</th><th>Frekuensi</th><th>Skor</th><th>Prioritas</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+        <div id="history-empty-msg" style="display:none;" class="empty-state">Belum ada history.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="notification"><div class="notif-box" id="notif-text"></div></div>
+
+<script>
+
+
+
+const FuzzyMF = {
+
+
+
+  trapezoid(x, a, b, c, d) {
+    if (x < a || x > d) return 0;
+
+    if (x >= b && x <= c) return 1;
+
+    if (x >= a && x < b) {
+      if (b === a) return 1;
+      return (x - a) / (b - a);
+    }
+
+    if (x > c && x <= d) {
+      if (d === c) return 1;
+      return (d - x) / (d - c);
+    }
+    return 0;
+  },
+
+  triangle(x, a, b, c) {
+    if (x <= a || x >= c) return 0;
+    if (x === b) return 1;
+    if (x > a && x < b) return (x - a) / (b - a);
+    if (x > b && x < c) return (c - x) / (c - b);
+    return 0;
+  }
+};
+
+
+const MF = {
+  damage: {
+    ringan: (x) => FuzzyMF.trapezoid(x, 0, 0, 20, 40),
+    sedang: (x) => FuzzyMF.triangle(x, 20, 50, 80),
+    berat:  (x) => FuzzyMF.trapezoid(x, 60, 80, 100, 100)
+  },
+  usage: {
+    jarang: (x) => FuzzyMF.trapezoid(x, 0, 0, 20, 40),
+    sedang: (x) => FuzzyMF.triangle(x, 20, 50, 80),
+    sering: (x) => FuzzyMF.trapezoid(x, 60, 80, 100, 100)
+  },
+  output: {
+    rendah: (x) => FuzzyMF.trapezoid(x, 0, 0, 20, 40),
+    sedang: (x) => FuzzyMF.triangle(x, 20, 50, 80),
+    tinggi: (x) => FuzzyMF.trapezoid(x, 60, 80, 100, 100)
+  }
+};
+
+
+const RULES = [
+  { d: 'ringan', u: 'jarang', o: 'rendah' },
+  { d: 'ringan', u: 'sedang', o: 'rendah' },
+  { d: 'ringan', u: 'sering', o: 'sedang' },
+  { d: 'sedang', u: 'jarang', o: 'rendah' },
+  { d: 'sedang', u: 'sedang', o: 'sedang' },
+  { d: 'sedang', u: 'sering', o: 'tinggi' },
+  { d: 'berat',  u: 'jarang', o: 'sedang' },
+  { d: 'berat',  u: 'sedang', o: 'tinggi' },
+  { d: 'berat',  u: 'sering', o: 'tinggi' }
+];
+
+const LABEL_ID = {
+  ringan: 'Ringan', sedang: 'Sedang', berat: 'Berat',
+  jarang: 'Jarang', sering: 'Sering',
+  rendah: 'Rendah', tinggi: 'Tinggi'
+};
+
+function labelTerm(t) { return LABEL_ID[t] || t.charAt(0).toUpperCase() + t.slice(1); }
+
+
+function runFuzzy(damageVal, usageVal) {
+
+  const dMu = {
+    ringan: MF.damage.ringan(damageVal),
+    sedang: MF.damage.sedang(damageVal),
+    berat:  MF.damage.berat(damageVal)
+  };
+  const uMu = {
+    jarang: MF.usage.jarang(usageVal),
+    sedang: MF.usage.sedang(usageVal),
+    sering: MF.usage.sering(usageVal)
+  };
+
+
+  const fired = RULES.map((rule, i) => {
+    const muD = dMu[rule.d];
+    const muU = uMu[rule.u];
+    const alpha = Math.min(muD, muU);
+    return { ruleIdx: i, rule, muD, muU, alpha };
+  });
+
+
+
+  const steps = 500;
+  const xs = [];
+  const agg = [];
+
+
+  for (let i = 0; i <= steps; i++) {
+    const x = (i / steps) * 100;
+    xs.push(x);
+    let maxVal = 0;
+    for (const f of fired) {
+      if (f.alpha > 0) {
+        const mfVal = MF.output[f.rule.o](x);
+        const clipped = Math.min(f.alpha, mfVal);
+        maxVal = Math.max(maxVal, clipped);
+      }
+    }
+    agg.push(maxVal);
+  }
+
+
+  let numerator = 0;
+  let denominator = 0;
+  for (let i = 0; i <= steps; i++) {
+    numerator   += xs[i] * agg[i];
+    denominator += agg[i];
+  }
+  const crisp = denominator === 0 ? 0 : numerator / denominator;
+
+
+  const outMu = {
+    rendah: MF.output.rendah(crisp),
+    sedang: MF.output.sedang(crisp),
+    tinggi: MF.output.tinggi(crisp)
+  };
+  let category = 'Rendah';
+  let maxMu = outMu.rendah;
+  if (outMu.sedang >= maxMu) { maxMu = outMu.sedang; category = 'Sedang'; }
+  if (outMu.tinggi >= maxMu) { category = 'Tinggi'; }
+
+  return { damageVal, usageVal, dMu, uMu, fired, xs, agg, crisp, category, outMu };
+}
+
+function getRecommendation(category, score) {
+  if (category === 'Tinggi') return `Fasilitas ini memiliki prioritas TINGGI (skor: ${score.toFixed(1)}). Pemeliharaan harus segera dijadwalkan dan dimasukkan dalam anggaran prioritas utama. Tunda lebih lanjut dapat mengganggu operasional kampus.`;
+  if (category === 'Sedang') return `Fasilitas ini memiliki prioritas SEDANG (skor: ${score.toFixed(1)}). Pemeliharaan sebaiknya dijadwalkan dalam waktu dekat sesuai ketersediaan anggaran. Pantau kondisi secara berkala.`;
+  return `Fasilitas ini memiliki prioritas RENDAH (skor: ${score.toFixed(1)}). Pemeliharaan dapat ditunda dan dijadwalkan pada periode anggaran berikutnya. Lakukan inspeksi rutin untuk memantau perkembangan kondisi.`;
+}
+
+
+
+
+const AppState = {
+  lastResult: null,
+  lastInput: null,
+  activeHistoryId: null,
+  history: [],
+  loadHistory() {
+    try { this.history = JSON.parse(localStorage.getItem('fuzzycare_history') || '[]'); } catch(e) { this.history = []; }
+  },
+  saveHistory() {
+    localStorage.setItem('fuzzycare_history', JSON.stringify(this.history));
+  },
+  addHistory(entry) {
+    this.history.unshift(entry);
+    this.saveHistory();
+  },
+  clearHistory() {
+    this.history = [];
+    this.lastResult = null;
+    this.lastInput = null;
+    this.activeHistoryId = null;
+    this.saveHistory();
+  },
+  deleteHistory(id) {
+    this.history = this.history.filter(h => h.id !== id);
+    if (this.activeHistoryId === id) {
+      this.lastResult = null;
+      this.lastInput = null;
+      this.activeHistoryId = null;
+    }
+    this.saveHistory();
+  }
+};
+
+
+
+
+const Charts = {};
+
+function destroyChart(id) {
+  if (Charts[id]) { Charts[id].destroy(); delete Charts[id]; }
+}
+
+function buildMFDatasets(mfGroup, currentVal, colors) {
+  const pts = 300;
+  const labels = [];
+  for (let i = 0; i <= pts; i++) labels.push((i/pts)*100);
+
+  const terms = Object.keys(mfGroup);
+  const datasets = terms.map((term, ti) => ({
+    label: labelTerm(term),
+    data: labels.map(x => mfGroup[term](x)),
+    borderColor: colors[ti],
+    backgroundColor: colors[ti].replace('1)', '0.08)'),
+    borderWidth: 2,
+    pointRadius: 0,
+    fill: true,
+    tension: 0
+  }));
+
+
+  if (currentVal !== null) {
+    datasets.push({
+      label: `Input (${currentVal})`,
+      data: labels.map(x => x === currentVal ? 1 : null),
+      borderColor: '#1e3a5f',
+      borderWidth: 2,
+      borderDash: [5,3],
+      pointRadius: 0,
+      fill: false,
+      spanGaps: false,
+      tension: 0
+    });
+
+    const nearest = labels.reduce((p, c) => Math.abs(c-currentVal) < Math.abs(p-currentVal) ? c : p);
+    const nearIdx = labels.indexOf(nearest);
+
+    const vLineData = labels.map((_, i) => i === nearIdx ? { x: nearest, y: 0 } : null);
+  }
+
+  return { labels, datasets };
+}
+
+function renderMFChart(canvasId, mfGroup, currentVal, title, colors) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  const pts = 200;
+  const xs = [];
+  for (let i = 0; i <= pts; i++) xs.push((i/pts)*100);
+
+  const terms = Object.keys(mfGroup);
+  const datasets = terms.map((term, ti) => ({
+    label: labelTerm(term),
+    data: xs.map(x => ({ x, y: mfGroup[term](x) })),
+    borderColor: colors[ti],
+    backgroundColor: colors[ti].replace('1)', '0.1)'),
+    borderWidth: 2,
+    pointRadius: 0,
+    fill: true,
+    tension: 0
+  }));
+
+
+  if (currentVal !== null && currentVal >= 0) {
+    datasets.push({
+      label: `Nilai (${currentVal})`,
+      data: [{ x: currentVal, y: 0 }, { x: currentVal, y: 1 }],
+      borderColor: '#1e3a5f',
+      backgroundColor: 'transparent',
+      borderWidth: 2,
+      pointRadius: 3,
+      fill: false,
+      tension: 0,
+      borderDash: [5, 3]
+    });
+  }
+
+  Charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } },
+        title: { display: false }
+      },
+      scales: {
+        x: { type: 'linear', min: 0, max: 100, title: { display: true, text: title, font: { size: 11 } }, ticks: { font: { size: 10 } } },
+        y: { min: 0, max: 1.05, title: { display: true, text: 'Derajat Keanggotaan', font: { size: 11 } }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderAggregatedChart(canvasId, result) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+
+  Charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Agregasi (MAX)',
+          data: result.xs.map((x, i) => ({ x, y: result.agg[i] })),
+          borderColor: 'rgba(14,165,233,1)',
+          backgroundColor: 'rgba(14,165,233,0.15)',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0
+        },
+        {
+          label: `Centroid (${result.crisp.toFixed(2)})`,
+          data: [{ x: result.crisp, y: 0 }, { x: result.crisp, y: 1 }],
+          borderColor: '#dc2626',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 4,
+          fill: false,
+          tension: 0,
+          borderDash: [5, 3]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } }
+      },
+      scales: {
+        x: { type: 'linear', min: 0, max: 100, title: { display: true, text: 'Prioritas Pemeliharaan', font: { size: 11 } }, ticks: { font: { size: 10 } } },
+        y: { min: 0, max: 1.05, title: { display: true, text: 'Derajat Keanggotaan', font: { size: 11 } }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderDistributionChart() {
+  destroyChart('chart-dist');
+  const ctx = document.getElementById('chart-dist');
+  if (!ctx) return;
+  const counts = { Tinggi: 0, Sedang: 0, Rendah: 0 };
+  AppState.history.forEach(h => { if (counts[h.category] !== undefined) counts[h.category]++; });
+  Charts['chart-dist'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Prioritas Tinggi', 'Prioritas Sedang', 'Prioritas Rendah'],
+      datasets: [{ data: [counts.Tinggi, counts.Sedang, counts.Rendah], backgroundColor: ['#dc2626','#d97706','#16a34a'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } }
+    }
+  });
+}
+
+function renderBarChart() {
+  destroyChart('chart-bar');
+  const ctx = document.getElementById('chart-bar');
+  if (!ctx) return;
+  const recent = AppState.history.slice(0, 8).reverse();
+  if (recent.length === 0) return;
+  Charts['chart-bar'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: recent.map(h => h.name.length > 12 ? h.name.slice(0,12)+'…' : h.name),
+      datasets: [{
+        label: 'Skor Prioritas',
+        data: recent.map(h => h.score.toFixed(1)),
+        backgroundColor: recent.map(h => h.category === 'Tinggi' ? '#fee2e2' : h.category === 'Sedang' ? '#fef3c7' : '#dcfce7'),
+        borderColor: recent.map(h => h.category === 'Tinggi' ? '#dc2626' : h.category === 'Sedang' ? '#d97706' : '#16a34a'),
+        borderWidth: 2, borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+
+
+
+const MF_COLORS = {
+  damage: ['rgba(16,185,129,1)', 'rgba(245,158,11,1)', 'rgba(239,68,68,1)'],
+  usage:  ['rgba(99,102,241,1)',  'rgba(14,165,233,1)', 'rgba(249,115,22,1)'],
+  output: ['rgba(16,185,129,1)', 'rgba(245,158,11,1)', 'rgba(239,68,68,1)']
+};
+
+function renderMFPage() {
+  const d = AppState.lastResult ? AppState.lastResult.damageVal : null;
+  const u = AppState.lastResult ? AppState.lastResult.usageVal  : null;
+  renderMFChart('mf-damage-chart', MF.damage, d, 'Tingkat Keparahan', MF_COLORS.damage);
+  renderMFChart('mf-usage-chart',  MF.usage,  u, 'Frekuensi Penggunaan', MF_COLORS.usage);
+  renderMFChart('mf-output-chart', MF.output, AppState.lastResult ? AppState.lastResult.crisp : null, 'Prioritas Pemeliharaan', MF_COLORS.output);
+
+
+  if (AppState.lastResult) {
+    const r = AppState.lastResult;
+    document.getElementById('mf-damage-degrees').innerHTML = `
+      <div style="font-size:12px;color:var(--text-muted);">Derajat keanggotaan untuk input <strong>${r.damageVal}</strong>:</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        ${Object.entries(r.dMu).map(([k,v]) => `<span class="badge" style="background:#f1f5f9;color:#334155;">${labelTerm(k)}: <strong>${v.toFixed(4)}</strong></span>`).join('')}
+      </div>`;
+    document.getElementById('mf-usage-degrees').innerHTML = `
+      <div style="font-size:12px;color:var(--text-muted);">Derajat keanggotaan untuk input <strong>${r.usageVal}</strong>:</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        ${Object.entries(r.uMu).map(([k,v]) => `<span class="badge" style="background:#f1f5f9;color:#334155;">${labelTerm(k)}: <strong>${v.toFixed(4)}</strong></span>`).join('')}
+      </div>`;
+    document.getElementById('mf-output-degrees').innerHTML = `
+      <div style="font-size:12px;color:var(--text-muted);">Output centroid: <strong>${r.crisp.toFixed(2)}</strong></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        ${Object.entries(r.outMu).map(([k,v]) => `<span class="badge" style="background:#f1f5f9;color:#334155;">${labelTerm(k)}: <strong>${v.toFixed(4)}</strong></span>`).join('')}
+      </div>`;
+  } else {
+    ['mf-damage-degrees','mf-usage-degrees','mf-output-degrees'].forEach(id => {
+      document.getElementById(id).innerHTML = '<div style="font-size:12px;color:var(--text-muted);">Lakukan perhitungan untuk melihat derajat keanggotaan aktif.</div>';
+    });
+  }
+}
+
+function renderRulesPage() {
+  const r = AppState.lastResult;
+  document.getElementById('rule-inp-d').textContent = r ? r.damageVal : '—';
+  document.getElementById('rule-inp-u').textContent = r ? r.usageVal  : '—';
+
+  const ruleLabels = [
+    'IF Keparahan Ringan AND Frekuensi Jarang THEN Prioritas Rendah',
+    'IF Keparahan Ringan AND Frekuensi Sedang THEN Prioritas Rendah',
+    'IF Keparahan Ringan AND Frekuensi Sering THEN Prioritas Sedang',
+    'IF Keparahan Sedang AND Frekuensi Jarang THEN Prioritas Rendah',
+    'IF Keparahan Sedang AND Frekuensi Sedang THEN Prioritas Sedang',
+    'IF Keparahan Sedang AND Frekuensi Sering THEN Prioritas Tinggi',
+    'IF Keparahan Berat  AND Frekuensi Jarang THEN Prioritas Sedang',
+    'IF Keparahan Berat  AND Frekuensi Sedang THEN Prioritas Tinggi',
+    'IF Keparahan Berat  AND Frekuensi Sering THEN Prioritas Tinggi'
+  ];
+
+  const tbody = document.getElementById('rules-tbody');
+  if (!r) {
+    tbody.innerHTML = RULES.map((rule, i) => `
+      <tr>
+        <td><strong>R${i+1}</strong></td>
+        <td>${labelTerm(rule.d)}</td>
+        <td>${labelTerm(rule.u)}</td>
+        <td>—</td><td>—</td><td>—</td>
+        <td>${labelTerm(rule.o)}</td>
+        <td><span class="badge" style="background:#f1f5f9;color:#334155;">—</span></td>
+      </tr>`).join('');
+  } else {
+    tbody.innerHTML = r.fired.map((f, i) => {
+      const active = f.alpha > 0;
+      return `<tr class="${active ? 'rule-active' : ''}">
+        <td><strong>R${i+1}</strong></td>
+        <td>${labelTerm(f.rule.d)}</td>
+        <td>${labelTerm(f.rule.u)}</td>
+        <td>${f.muD.toFixed(4)}</td>
+        <td>${f.muU.toFixed(4)}</td>
+        <td><strong style="color:${active ? 'var(--primary-light)' : 'var(--text-muted)'}">${f.alpha.toFixed(4)}</strong></td>
+        <td>${labelTerm(f.rule.o)}</td>
+        <td>${active ? '<span class="badge badge-active">Aktif</span>' : '<span class="badge" style="background:#f1f5f9;color:#94a3b8;">Tidak Aktif</span>'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('rules-desc').innerHTML = ruleLabels.map((l, i) => `
+    <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <span style="font-weight:700;color:var(--primary);margin-right:8px;">R${i+1}.</span>${l}
+    </div>`).join('');
+}
+
+function renderProcessPage() {
+  const r = AppState.lastResult;
+  const inp = AppState.lastInput;
+  if (!r) { document.getElementById('process-empty').style.display=''; document.getElementById('process-content').style.display='none'; return; }
+  document.getElementById('process-empty').style.display='none';
+  document.getElementById('process-content').style.display='';
+
+  const activeRules = r.fired.filter(f => f.alpha > 0);
+
+  document.getElementById('process-content').innerHTML = `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+      <button class="btn btn-outline btn-sm" onclick="navigate('history')">Pilih analisis lain dari History</button>
+    </div>
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">1</span>Input Crisp</div>
+      <div class="kv-row"><span class="kv-key">Nama Fasilitas</span><span class="kv-val">${inp.name} (${inp.type})</span></div>
+      <div class="kv-row"><span class="kv-key">Tingkat Keparahan Kerusakan (x₁)</span><span class="kv-val">${r.damageVal}</span></div>
+      <div class="kv-row"><span class="kv-key">Frekuensi Penggunaan (x₂)</span><span class="kv-val">${r.usageVal}</span></div>
+    </div>
+
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">2</span>Fuzzifikasi</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Hitung derajat keanggotaan setiap input terhadap setiap himpunan fuzzy.</div>
+      <div style="font-weight:600;font-size:12px;margin-bottom:6px;">Tingkat Keparahan (x₁ = ${r.damageVal})</div>
+      <div class="mono">μ_Ringan(${r.damageVal}) = trapesium(0,0,20,40) = ${r.dMu.ringan.toFixed(6)}
+μ_Sedang(${r.damageVal}) = segitiga(20,50,80)   = ${r.dMu.sedang.toFixed(6)}
+μ_Berat (${r.damageVal}) = trapesium(60,80,100,100) = ${r.dMu.berat.toFixed(6)}</div>
+      <div style="font-weight:600;font-size:12px;margin:12px 0 6px;">Frekuensi Penggunaan (x₂ = ${r.usageVal})</div>
+      <div class="mono">μ_Jarang(${r.usageVal}) = trapesium(0,0,20,40) = ${r.uMu.jarang.toFixed(6)}
+μ_Sedang(${r.usageVal}) = segitiga(20,50,80)   = ${r.uMu.sedang.toFixed(6)}
+μ_Sering(${r.usageVal}) = trapesium(60,80,100,100) = ${r.uMu.sering.toFixed(6)}</div>
+    </div>
+
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">3</span>Evaluasi Aturan (Operator AND = MIN)</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Hitung firing strength α untuk setiap aturan menggunakan operator MIN.</div>
+      <div class="mono">${r.fired.map((f,i) => `R${i+1}: MIN(μ_${labelTerm(f.rule.d)}(${r.damageVal}), μ_${labelTerm(f.rule.u)}(${r.usageVal}))
+   = MIN(${f.muD.toFixed(4)}, ${f.muU.toFixed(4)}) = ${f.alpha.toFixed(6)}  → ${labelTerm(f.rule.o)} ${f.alpha>0?'[AKTIF]':'[tidak aktif]'}`).join('\n')}</div>
+    </div>
+
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">4</span>Implikasi (Metode MIN)</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Setiap konsekuensi dipotong pada ketinggian α (firing strength).</div>
+      <div class="mono">${activeRules.map(f => `R${f.ruleIdx+1} → ${labelTerm(f.rule.o)}: dipotong pada α = ${f.alpha.toFixed(6)}\n   μ'_${labelTerm(f.rule.o)}(y) = MIN(${f.alpha.toFixed(4)}, μ_${labelTerm(f.rule.o)}(y))`).join('\n\n')}</div>
+    </div>
+
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">5</span>Agregasi (Metode MAX)</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Gabungkan semua output yang diimplikasikan menggunakan operator MAX.</div>
+      <div class="mono">μ_agregat(y) = MAX(${activeRules.map(f => `μ'_R${f.ruleIdx+1}(y)`).join(', ')})\nUniverse of discourse: y ∈ [0, 100], resolusi: 500 titik sampel</div>
+    </div>
+
+    <div class="process-step">
+      <div class="process-step-title"><span class="step-num">6</span>Defuzzifikasi (Metode Centroid)</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Hitung titik pusat massa (centroid) dari area agregasi.</div>
+      <div class="mono">         ∫ y · μ_agregat(y) dy
+z* = ─────────────────────────
+         ∫ μ_agregat(y) dy
+
+Numerator   = Σ(yᵢ × μ_agregat(yᵢ)) = ${(r.crisp * r.agg.reduce((s,v) => s+v, 0)).toFixed(4)}
+Denominator = Σ μ_agregat(yᵢ)        = ${r.agg.reduce((s,v) => s+v, 0).toFixed(4)}
+
+z* = ${r.crisp.toFixed(6)}
+
+Kategori Prioritas: ${r.category.toUpperCase()}</div>
+    </div>
+  `;
+}
+
+function renderResultsPage() {
+  const r = AppState.lastResult;
+  const inp = AppState.lastInput;
+  if (!r) {
+    destroyChart('agg-chart');
+    document.getElementById('results-empty').style.display='';
+    document.getElementById('results-content').style.display='none';
+    return;
+  }
+  document.getElementById('results-empty').style.display='none';
+  document.getElementById('results-content').style.display='';
+
+  const catColor = r.category === 'Tinggi' ? '#dc2626' : r.category === 'Sedang' ? '#d97706' : '#16a34a';
+  const catBg    = r.category === 'Tinggi' ? '#fee2e2' : r.category === 'Sedang' ? '#fef3c7' : '#dcfce7';
+
+  document.getElementById('results-content').innerHTML = `
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+      <button class="btn btn-outline btn-sm" onclick="navigate('history')">Pilih analisis lain dari History</button>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card" style="text-align:center;padding:32px 20px;">
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">Skor Prioritas Pemeliharaan</div>
+        <div class="result-score">${r.crisp.toFixed(2)}</div>
+        <div style="margin-top:10px;"><span class="badge" style="background:${catBg};color:${catColor};font-size:14px;padding:6px 18px;">Prioritas ${r.category}</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ringkasan Input</div>
+        <div class="kv-row"><span class="kv-key">Nama Fasilitas</span><span class="kv-val">${inp.name}</span></div>
+        <div class="kv-row"><span class="kv-key">Jenis Fasilitas</span><span class="kv-val">${inp.type}</span></div>
+        <div class="kv-row"><span class="kv-key">Tingkat Keparahan</span><span class="kv-val">${r.damageVal}</span></div>
+        <div class="kv-row"><span class="kv-key">Frekuensi Penggunaan</span><span class="kv-val">${r.usageVal}</span></div>
+        <div class="kv-row"><span class="kv-key">Tanggal Analisis</span><span class="kv-val">${inp.date}</span></div>
+      </div>
+    </div>
+    <div class="card mb-20">
+      <div class="result-rec">${getRecommendation(r.category, r.crisp)}</div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card">
+        <div class="card-title">Aturan Fuzzy yang Aktif</div>
+        <div class="table-wrapper"><table>
+          <thead><tr><th>#</th><th>Aturan</th><th>Firing Strength</th><th>Output</th></tr></thead>
+          <tbody>
+            ${r.fired.filter(f => f.alpha>0).map(f => `
+              <tr><td><strong>R${f.ruleIdx+1}</strong></td>
+              <td style="font-size:12px;">IF ${labelTerm(f.rule.d)} AND ${labelTerm(f.rule.u)}</td>
+              <td><strong>${f.alpha.toFixed(4)}</strong></td>
+              <td>${labelTerm(f.rule.o)}</td></tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Derajat Keanggotaan Output</div>
+        <div class="kv-row"><span class="kv-key">μ_Rendah(${r.crisp.toFixed(2)})</span><span class="kv-val">${r.outMu.rendah.toFixed(6)}</span></div>
+        <div class="kv-row"><span class="kv-key">μ_Sedang(${r.crisp.toFixed(2)})</span><span class="kv-val">${r.outMu.sedang.toFixed(6)}</span></div>
+        <div class="kv-row"><span class="kv-key">μ_Tinggi(${r.crisp.toFixed(2)})</span><span class="kv-val">${r.outMu.tinggi.toFixed(6)}</span></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--text-muted);">Kategori mengikuti derajat keanggotaan output tertinggi. Jika seri, dipilih prioritas yang lebih tinggi.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Grafik Agregasi & Centroid</div>
+      <div class="chart-container chart-lg"><canvas id="agg-chart"></canvas></div>
+    </div>`;
+
+  setTimeout(() => renderAggregatedChart('agg-chart', r), 50);
+}
+
+function renderHistoryPage() {
+  const tbody = document.getElementById('history-tbody');
+  const empty = document.getElementById('history-empty-msg');
+  if (AppState.history.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  tbody.innerHTML = AppState.history.map((h, index) => {
+    const catClass = h.category === 'Tinggi' ? 'badge-high' : h.category === 'Sedang' ? 'badge-medium' : 'badge-low';
+    return `<tr>
+      <td><strong>${h.name}</strong></td>
+      <td>${h.type}</td>
+      <td>${h.damage}</td>
+      <td>${h.usage}</td>
+      <td><strong>${h.score.toFixed(2)}</strong></td>
+      <td><span class="badge ${catClass}">${h.category}</span></td>
+      <td style="color:var(--text-muted);font-size:12px;">${h.date}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-outline btn-sm" onclick="openHistoryAnalysis(${index}, 'results')">Hasil</button>
+        <button class="btn btn-outline btn-sm" onclick="openHistoryAnalysis(${index}, 'process')">Proses</button>
+        <button class="btn btn-outline btn-sm" onclick="deleteHistory('${h.id}')">Hapus</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openHistoryAnalysis(index, pageId) {
+  const entry = AppState.history[index];
+  if (!entry) {
+    showNotification('Analisis tidak ditemukan di History.');
+    return;
+  }
+
+  const damage = Number(entry.damage);
+  const usage = Number(entry.usage);
+  if (!Number.isFinite(damage) || !Number.isFinite(usage) || damage < 0 || damage > 100 || usage < 0 || usage > 100) {
+    showNotification('Data input pada analisis ini tidak valid.');
+    return;
+  }
+
+  AppState.lastResult = runFuzzy(damage, usage);
+  AppState.lastInput = {
+    name: entry.name || 'Fasilitas Tanpa Nama',
+    type: entry.type || 'Lainnya',
+    damage,
+    usage,
+    date: entry.date || '—'
+  };
+  AppState.activeHistoryId = entry.id;
+
+  document.getElementById('inp-name').value = AppState.lastInput.name;
+  document.getElementById('inp-type').value = AppState.lastInput.type;
+  document.getElementById('inp-damage').value = damage;
+  document.getElementById('inp-usage').value = usage;
+  updateSliders();
+
+  navigate(pageId === 'process' ? 'process' : 'results');
+}
+
+function updateDashboard() {
+  const h = AppState.history;
+  document.getElementById('stat-total').textContent = h.length;
+  document.getElementById('stat-high').textContent  = h.filter(x => x.category === 'Tinggi').length;
+  document.getElementById('stat-med').textContent   = h.filter(x => x.category === 'Sedang').length;
+  document.getElementById('stat-low').textContent   = h.filter(x => x.category === 'Rendah').length;
+
+
+  const recent = h.slice(0, 5);
+  const tbody = document.getElementById('dash-recent-body');
+  if (recent.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:20px;">Belum ada data perhitungan</div></td></tr>';
+  } else {
+    tbody.innerHTML = recent.map(item => {
+      const catClass = item.category === 'Tinggi' ? 'badge-high' : item.category === 'Sedang' ? 'badge-medium' : 'badge-low';
+      return `<tr>
+        <td><strong>${item.name}</strong></td>
+        <td>${item.type}</td>
+        <td>${item.damage}</td>
+        <td>${item.usage}</td>
+        <td><strong>${item.score.toFixed(2)}</strong></td>
+        <td><span class="badge ${catClass}">${item.category}</span></td>
+        <td style="color:var(--text-muted);font-size:12px;">${item.date}</td>
+      </tr>`;
+    }).join('');
+  }
+  renderDistributionChart();
+  renderBarChart();
+}
+
+
+
+
+const PAGE_TITLES = {
+  dashboard: 'Dashboard', calculator: 'Kalkulator Fuzzy',
+  membership: 'Membership Function', guide: 'Panduan Pengukuran', rules: 'Evaluasi Aturan',
+  process: 'Proses Perhitungan', results: 'Hasil Analisis', history: 'History'
+};
+
+function navigate(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[pageId] || pageId;
+  document.getElementById('sidebar').classList.remove('open');
+
+
+  if (pageId === 'dashboard') updateDashboard();
+  if (pageId === 'membership') renderMFPage();
+  if (pageId === 'rules') renderRulesPage();
+  if (pageId === 'process') renderProcessPage();
+  if (pageId === 'results') renderResultsPage();
+  if (pageId === 'history') renderHistoryPage();
+}
+
+
+
+
+function getLabelForValue(mfGroup, x) {
+  let best = '', bestV = -1;
+  Object.entries(mfGroup).forEach(([k, fn]) => {
+    const v = fn(x);
+    if (v > bestV) { bestV = v; best = k; }
+  });
+  return { label: labelTerm(best), value: bestV };
+}
+
+function updateSliders() {
+  const d = parseInt(document.getElementById('inp-damage').value);
+  const u = parseInt(document.getElementById('inp-usage').value);
+  document.getElementById('val-damage').textContent = d;
+  document.getElementById('val-usage').textContent  = u;
+
+  const dl = getLabelForValue(MF.damage, d);
+  const ul = getLabelForValue(MF.usage,  u);
+  document.getElementById('damage-label').textContent = `Kategori dominan: ${dl.label} (μ=${dl.value.toFixed(3)})`;
+  document.getElementById('usage-label').textContent  = `Kategori dominan: ${ul.label} (μ=${ul.value.toFixed(3)})`;
+}
+
+function calculate() {
+  const name   = document.getElementById('inp-name').value.trim() || 'Fasilitas Tanpa Nama';
+  const type   = document.getElementById('inp-type').value;
+  const damage = parseInt(document.getElementById('inp-damage').value);
+  const usage  = parseInt(document.getElementById('inp-usage').value);
+
+  const result = runFuzzy(damage, usage);
+  AppState.lastResult = result;
+  AppState.lastInput  = { name, type, damage, usage, date: new Date().toLocaleString('id-ID') };
+
+
+  const catColor = result.category === 'Tinggi' ? '#dc2626' : result.category === 'Sedang' ? '#d97706' : '#16a34a';
+  const catBg    = result.category === 'Tinggi' ? '#fee2e2' : result.category === 'Sedang' ? '#fef3c7' : '#dcfce7';
+  document.getElementById('preview-score').textContent = result.crisp.toFixed(2);
+  document.getElementById('preview-score').style.color = catColor;
+  document.getElementById('preview-label').innerHTML   = `<span class="badge" style="background:${catBg};color:${catColor};font-size:13px;">Prioritas ${result.category}</span>`;
+
+  document.getElementById('preview-mf').innerHTML = `
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Aturan aktif: <strong>${result.fired.filter(f=>f.alpha>0).length}</strong> dari 9</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      ${result.fired.filter(f=>f.alpha>0).map(f => `
+        <span class="badge badge-active" style="font-size:11px;">R${f.ruleIdx+1}: α=${f.alpha.toFixed(3)}</span>`).join('')}
+    </div>`;
+  document.getElementById('preview-buttons').classList.remove('hidden');
+
+
+  const id = Date.now().toString(36);
+  AppState.addHistory({
+    id, name, type, damage, usage,
+    score: result.crisp,
+    category: result.category,
+    date: new Date().toLocaleString('id-ID')
+  });
+  AppState.activeHistoryId = id;
+
+  showNotification(`Perhitungan selesai: ${name} → Prioritas ${result.category} (${result.crisp.toFixed(2)})`);
+}
+
+function resetForm() {
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-damage').value = 50;
+  document.getElementById('inp-usage').value  = 50;
+  updateSliders();
+  document.getElementById('preview-score').textContent = '—';
+  document.getElementById('preview-score').style.color = '';
+  document.getElementById('preview-label').textContent = '—';
+  document.getElementById('preview-mf').innerHTML = '';
+  document.getElementById('preview-buttons').classList.add('hidden');
+}
+
+function deleteHistory(id) {
+  AppState.deleteHistory(id);
+  renderHistoryPage();
+  updateDashboard();
+  showNotification('History berhasil dihapus.');
+}
+
+function showNotification(msg) {
+  const el = document.getElementById('notification');
+  document.getElementById('notif-text').textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3500);
+}
+
+
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  AppState.loadHistory();
+
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => navigate(item.dataset.page));
+  });
+
+
+  document.getElementById('inp-damage').addEventListener('input', updateSliders);
+  document.getElementById('inp-usage').addEventListener('input',  updateSliders);
+  updateSliders();
+
+
+  document.getElementById('btn-calculate').addEventListener('click', calculate);
+  document.getElementById('btn-reset').addEventListener('click', resetForm);
+
+
+  document.getElementById('btn-clear-history').addEventListener('click', () => {
+    if (confirm('Hapus semua riwayat? Tindakan ini tidak dapat dibatalkan.')) {
+      AppState.clearHistory();
+      renderHistoryPage();
+      updateDashboard();
+      showNotification('Semua riwayat berhasil dihapus.');
+    }
+  });
+
+
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+
+  updateDashboard();
+});
+</script>
+</body>
+</html>

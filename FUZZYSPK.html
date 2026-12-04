@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<!-- Pengaturan dasar halaman dan pustaka Chart.js untuk menggambar grafik. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FuzzyCare – Campus Facility Maintenance DSS</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
+  /* Variabel warna dan ukuran yang dipakai bersama oleh seluruh tampilan. */
   :root {
     --primary: #1e3a5f;
     --primary-light: #2563a8;
@@ -27,7 +29,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; display: flex; min-height: 100vh; }
 
-  
+  /* Sidebar navigasi tetap di kiri layar. */
   #sidebar {
     width: var(--sidebar-w); background: var(--primary); color: #fff;
     display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh;
@@ -48,18 +50,18 @@
   .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
   .sidebar-footer { padding: 14px 18px; border-top: 1px solid rgba(255,255,255,.1); font-size: 11px; color: rgba(255,255,255,.4); }
 
-  
+  /* Area kerja utama, termasuk judul halaman dan isi halaman. */
   #main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
   .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
   .topbar-title { font-size: 15px; font-weight: 600; }
   .topbar-badge { background: var(--primary); color: #fff; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 500; }
   .content { padding: 28px; flex: 1; }
 
-  
+  /* Hanya halaman yang sedang dipilih yang ditampilkan. */
   .page { display: none; }
   .page.active { display: block; }
 
-  
+  /* Gaya komponen yang digunakan berulang: kartu, formulir, tombol, tabel, dan hasil. */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
   .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px; }
   .card-title-lg { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 16px; }
@@ -129,7 +131,7 @@
   .kv-key { color: var(--text-muted); }
   .kv-val { font-weight: 600; color: var(--text); }
 
-  
+  /* Pengaturan ukuran grafik, tab, dan tampilan saat layar lebih kecil. */
   .chart-container { position: relative; width: 100%; }
   .chart-sm { height: 180px; }
   .chart-md { height: 220px; }
@@ -150,7 +152,8 @@
 
   .hidden { display: none !important; }
 
-  
+
+  /* Pada layar sempit, kolom disusun ke bawah dan sidebar dapat dibuka-tutup. */
   @media (max-width: 900px) {
     .stat-grid { grid-template-columns: 1fr 1fr; }
     .grid-2, .grid-3 { grid-template-columns: 1fr; }
@@ -175,6 +178,7 @@
 <body>
 
 
+<!-- Sidebar berisi identitas aplikasi dan tautan ke setiap halaman. -->
 <nav id="sidebar">
   <div class="sidebar-logo">
     <div class="logo-title">🏛 FuzzyCare</div>
@@ -222,6 +226,7 @@
 
 
 <div id="main">
+  <!-- Bilah judul halaman; tombol hamburger dipakai pada layar kecil. -->
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:12px;">
       <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
@@ -232,7 +237,7 @@
 
   <div class="content">
 
-    
+    <!-- Dashboard merangkum jumlah hasil, grafik distribusi, dan analisis terbaru. -->
     <div id="page-dashboard" class="page active">
       <div class="stat-grid">
         <div class="stat-card">
@@ -305,7 +310,7 @@
       </div>
     </div>
 
-    
+    <!-- Formulir input dan pratinjau hasil perhitungan fuzzy. -->
     <div id="page-calculator" class="page">
       <div class="grid-2">
         <div class="card">
@@ -368,7 +373,7 @@
       </div>
     </div>
 
-    
+    <!-- Visualisasi fungsi keanggotaan untuk input dan output fuzzy. -->
     <div id="page-membership" class="page">
       <div class="grid-3 mb-20">
         <div class="card">
@@ -412,7 +417,7 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
       </div>
     </div>
 
-
+    <!-- Panduan membantu pengguna memberi skor keparahan dan frekuensi secara konsisten. -->
     <div id="page-guide" class="page">
       <div class="card mb-20">
         <div class="card-title-lg">Panduan Pengukuran Skor 0–100</div>
@@ -460,7 +465,7 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
       </div>
     </div>
 
-    
+    <!-- Halaman untuk melihat kekuatan aktivasi dari sembilan aturan fuzzy. -->
     <div id="page-rules" class="page">
       <div class="card mb-20">
         <div class="card-title-lg">Evaluasi 9 Aturan Fuzzy Mamdani</div>
@@ -489,7 +494,7 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
       </div>
     </div>
 
-    
+    <!-- Rincian tahapan yang menghasilkan skor prioritas. -->
     <div id="page-process" class="page">
       <div id="process-empty" class="card">
         <div class="empty-state">
@@ -502,7 +507,7 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
       <div id="process-content" style="display:none;"></div>
     </div>
 
-    
+    <!-- Ringkasan skor, kategori, aturan aktif, dan grafik agregasi. -->
     <div id="page-results" class="page">
       <div id="results-empty" class="card">
         <div class="empty-state">
@@ -515,7 +520,7 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
       <div id="results-content" style="display:none;"></div>
     </div>
 
-    
+    <!-- Riwayat perhitungan yang tersimpan di browser pengguna. -->
     <div id="page-history" class="page">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
@@ -539,11 +544,8 @@ Tinggi   : trapesium(60, 80, 100, 100)</div>
 
 <script>
 
-
-
+// Fungsi keanggotaan dasar: mengubah nilai angka menjadi derajat keanggotaan 0 sampai 1.
 const FuzzyMF = {
-
-
 
   trapezoid(x, a, b, c, d) {
     if (x < a || x > d) return 0;
@@ -572,6 +574,7 @@ const FuzzyMF = {
 };
 
 
+// Himpunan fuzzy untuk input kerusakan, penggunaan, dan output prioritas.
 const MF = {
   damage: {
     ringan: (x) => FuzzyMF.trapezoid(x, 0, 0, 20, 40),
@@ -591,6 +594,7 @@ const MF = {
 };
 
 
+// Aturan (kombinasi keparahan dan frekuensi menentukan prioritas output)
 const RULES = [
   { d: 'ringan', u: 'jarang', o: 'rendah' },
   { d: 'ringan', u: 'sedang', o: 'rendah' },
@@ -609,11 +613,14 @@ const LABEL_ID = {
   rendah: 'Rendah', tinggi: 'Tinggi'
 };
 
+// Mengubah nama kategori internal menjadi label yang mudah dibaca.
 function labelTerm(t) { return LABEL_ID[t] || t.charAt(0).toUpperCase() + t.slice(1); }
 
 
+// Menghitung prioritas dengan urutan fuzzifikasi, evaluasi aturan, agregasi, dan centroid.
 function runFuzzy(damageVal, usageVal) {
 
+  // Fuzzifikasi: cari derajat keanggotaan masing-masing nilai input.
   const dMu = {
     ringan: MF.damage.ringan(damageVal),
     sedang: MF.damage.sedang(damageVal),
@@ -626,6 +633,7 @@ function runFuzzy(damageVal, usageVal) {
   };
 
 
+  // Evaluasi aturan: operator AND memakai MIN sebagai kekuatan aktivasi aturan.
   const fired = RULES.map((rule, i) => {
     const muD = dMu[rule.d];
     const muU = uMu[rule.u];
@@ -635,6 +643,8 @@ function runFuzzy(damageVal, usageVal) {
 
 
 
+  // Implikasi dan agregasi: potong keluaran tiap aturan dengan MIN, lalu gabungkan dengan MAX.
+  // Rentang output 0–100 diambil pada 501 titik agar centroid dapat dihitung secara numerik.
   const steps = 500;
   const xs = [];
   const agg = [];
@@ -655,6 +665,7 @@ function runFuzzy(damageVal, usageVal) {
   }
 
 
+  // Defuzzifikasi centroid: rata-rata berbobot dari seluruh titik output yang diagregasi.
   let numerator = 0;
   let denominator = 0;
   for (let i = 0; i <= steps; i++) {
@@ -664,6 +675,8 @@ function runFuzzy(damageVal, usageVal) {
   const crisp = denominator === 0 ? 0 : numerator / denominator;
 
 
+  // Kategori akhir adalah himpunan output dengan derajat keanggotaan terbesar.
+  // Jika nilainya seri, pemeriksaan berurutan membuat kategori prioritas lebih tinggi terpilih.
   const outMu = {
     rendah: MF.output.rendah(crisp),
     sedang: MF.output.sedang(crisp),
@@ -677,6 +690,7 @@ function runFuzzy(damageVal, usageVal) {
   return { damageVal, usageVal, dMu, uMu, fired, xs, agg, crisp, category, outMu };
 }
 
+// Menyusun saran pemeliharaan berdasarkan kategori dan skor hasil perhitungan.
 function getRecommendation(category, score) {
   if (category === 'Tinggi') return `Fasilitas ini memiliki prioritas TINGGI (skor: ${score.toFixed(1)}). Pemeliharaan harus segera dijadwalkan dan dimasukkan dalam anggaran prioritas utama. Tunda lebih lanjut dapat mengganggu operasional kampus.`;
   if (category === 'Sedang') return `Fasilitas ini memiliki prioritas SEDANG (skor: ${score.toFixed(1)}). Pemeliharaan sebaiknya dijadwalkan dalam waktu dekat sesuai ketersediaan anggaran. Pantau kondisi secara berkala.`;
@@ -684,8 +698,7 @@ function getRecommendation(category, score) {
 }
 
 
-
-
+// Menyimpan hasil aktif dan riwayat; riwayat disimpan di localStorage browser.
 const AppState = {
   lastResult: null,
   lastInput: null,
@@ -722,12 +735,14 @@ const AppState = {
 
 
 
+// Kumpulan objek grafik Chart.js agar grafik lama dapat dihancurkan sebelum digambar ulang.
 const Charts = {};
 
 function destroyChart(id) {
   if (Charts[id]) { Charts[id].destroy(); delete Charts[id]; }
 }
 
+// Menyiapkan data kurva fungsi keanggotaan untuk grafik.
 function buildMFDatasets(mfGroup, currentVal, colors) {
   const pts = 300;
   const labels = [];
@@ -768,6 +783,7 @@ function buildMFDatasets(mfGroup, currentVal, colors) {
   return { labels, datasets };
 }
 
+// Menggambar kurva fungsi keanggotaan dan menandai nilai input saat tersedia.
 function renderMFChart(canvasId, mfGroup, currentVal, title, colors) {
   destroyChart(canvasId);
   const ctx = document.getElementById(canvasId);
@@ -821,6 +837,7 @@ function renderMFChart(canvasId, mfGroup, currentVal, title, colors) {
   });
 }
 
+// Menggambar hasil agregasi Mamdani beserta posisi nilai centroid.
 function renderAggregatedChart(canvasId, result) {
   destroyChart(canvasId);
   const ctx = document.getElementById(canvasId);
@@ -867,6 +884,7 @@ function renderAggregatedChart(canvasId, result) {
   });
 }
 
+// Menghitung jumlah tiap kategori dari riwayat lalu menampilkannya sebagai grafik donat.
 function renderDistributionChart() {
   destroyChart('chart-dist');
   const ctx = document.getElementById('chart-dist');
@@ -886,6 +904,7 @@ function renderDistributionChart() {
   });
 }
 
+// Membandingkan skor beberapa fasilitas terbaru dalam grafik batang.
 function renderBarChart() {
   destroyChart('chart-bar');
   const ctx = document.getElementById('chart-bar');
@@ -924,6 +943,7 @@ const MF_COLORS = {
   output: ['rgba(16,185,129,1)', 'rgba(245,158,11,1)', 'rgba(239,68,68,1)']
 };
 
+// Mengisi halaman fungsi keanggotaan dengan grafik dan derajat keanggotaan hasil terakhir.
 function renderMFPage() {
   const d = AppState.lastResult ? AppState.lastResult.damageVal : null;
   const u = AppState.lastResult ? AppState.lastResult.usageVal  : null;
@@ -956,6 +976,7 @@ function renderMFPage() {
   }
 }
 
+// Menampilkan kekuatan aktivasi dan status aktif untuk setiap aturan.
 function renderRulesPage() {
   const r = AppState.lastResult;
   document.getElementById('rule-inp-d').textContent = r ? r.damageVal : '—';
@@ -1006,6 +1027,7 @@ function renderRulesPage() {
     </div>`).join('');
 }
 
+// Menjelaskan langkah perhitungan dari input sampai skor centroid.
 function renderProcessPage() {
   const r = AppState.lastResult;
   const inp = AppState.lastInput;
@@ -1075,6 +1097,7 @@ Kategori Prioritas: ${r.category.toUpperCase()}</div>
   `;
 }
 
+// Menampilkan skor, kategori, saran, aturan aktif, dan grafik untuk hasil terakhir.
 function renderResultsPage() {
   const r = AppState.lastResult;
   const inp = AppState.lastInput;
@@ -1142,6 +1165,7 @@ function renderResultsPage() {
   setTimeout(() => renderAggregatedChart('agg-chart', r), 50);
 }
 
+// Mengisi tabel riwayat beserta tombol untuk membuka atau menghapus analisis.
 function renderHistoryPage() {
   const tbody = document.getElementById('history-tbody');
   const empty = document.getElementById('history-empty-msg');
@@ -1164,12 +1188,14 @@ function renderHistoryPage() {
       <td style="white-space:nowrap;">
         <button class="btn btn-outline btn-sm" onclick="openHistoryAnalysis(${index}, 'results')">Hasil</button>
         <button class="btn btn-outline btn-sm" onclick="openHistoryAnalysis(${index}, 'process')">Proses</button>
+        <button class="btn btn-outline btn-sm" onclick="openHistoryAnalysis(${index}, 'membership')">Membership</button>
         <button class="btn btn-outline btn-sm" onclick="deleteHistory('${h.id}')">Hapus</button>
       </td>
     </tr>`;
   }).join('');
 }
 
+// Membuka kembali perhitungan dari riwayat setelah memeriksa nilai inputnya.
 function openHistoryAnalysis(index, pageId) {
   const entry = AppState.history[index];
   if (!entry) {
@@ -1200,9 +1226,10 @@ function openHistoryAnalysis(index, pageId) {
   document.getElementById('inp-usage').value = usage;
   updateSliders();
 
-  navigate(pageId === 'process' ? 'process' : 'results');
+  navigate(pageId === 'process' || pageId === 'membership' ? pageId : 'results');
 }
 
+// Memperbarui angka ringkasan, tabel terbaru, dan grafik pada dashboard.
 function updateDashboard() {
   const h = AppState.history;
   document.getElementById('stat-total').textContent = h.length;
@@ -1242,6 +1269,7 @@ const PAGE_TITLES = {
   process: 'Proses Perhitungan', results: 'Hasil Analisis', history: 'History'
 };
 
+// Berpindah halaman dan memperbarui isi halaman yang membutuhkan data terbaru.
 function navigate(pageId) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -1261,7 +1289,7 @@ function navigate(pageId) {
 
 
 
-
+// Menentukan kategori dengan derajat keanggotaan terbesar untuk label di dekat slider.
 function getLabelForValue(mfGroup, x) {
   let best = '', bestV = -1;
   Object.entries(mfGroup).forEach(([k, fn]) => {
@@ -1271,6 +1299,7 @@ function getLabelForValue(mfGroup, x) {
   return { label: labelTerm(best), value: bestV };
 }
 
+// Menampilkan angka slider serta kategori fuzzy yang paling dominan untuk tiap input.
 function updateSliders() {
   const d = parseInt(document.getElementById('inp-damage').value);
   const u = parseInt(document.getElementById('inp-usage').value);
@@ -1283,6 +1312,7 @@ function updateSliders() {
   document.getElementById('usage-label').textContent  = `Kategori dominan: ${ul.label} (μ=${ul.value.toFixed(3)})`;
 }
 
+// Mengambil data formulir, menjalankan fuzzy, memperbarui pratinjau, lalu menyimpan riwayat.
 function calculate() {
   const name   = document.getElementById('inp-name').value.trim() || 'Fasilitas Tanpa Nama';
   const type   = document.getElementById('inp-type').value;
@@ -1321,6 +1351,7 @@ function calculate() {
   showNotification(`Perhitungan selesai: ${name} → Prioritas ${result.category} (${result.crisp.toFixed(2)})`);
 }
 
+// Mengembalikan input dan pratinjau ke nilai awal tanpa menghapus riwayat tersimpan.
 function resetForm() {
   document.getElementById('inp-name').value = '';
   document.getElementById('inp-damage').value = 50;
@@ -1333,6 +1364,7 @@ function resetForm() {
   document.getElementById('preview-buttons').classList.add('hidden');
 }
 
+// Menghapus satu entri riwayat dan memperbarui tampilan terkait.
 function deleteHistory(id) {
   AppState.deleteHistory(id);
   renderHistoryPage();
@@ -1340,6 +1372,7 @@ function deleteHistory(id) {
   showNotification('History berhasil dihapus.');
 }
 
+// Menampilkan pesan singkat di bagian atas halaman.
 function showNotification(msg) {
   const el = document.getElementById('notification');
   document.getElementById('notif-text').textContent = msg;
@@ -1350,6 +1383,7 @@ function showNotification(msg) {
 
 
 
+// Menyiapkan data tersimpan, navigasi, input, tombol, dan tampilan awal setelah halaman siap.
 document.addEventListener('DOMContentLoaded', () => {
   AppState.loadHistory();
 
